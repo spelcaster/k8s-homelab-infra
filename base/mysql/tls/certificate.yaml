@@ -1,0 +1,35 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mysql-server
+spec:
+  secretName: mysql-server-tls
+
+  duration: 2160h
+  renewBefore: 720h
+
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
+
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+
+  dnsNames:
+    - mysql
+    - mysql.mysql
+    - mysql.mysql.svc
+    - mysql.mysql.svc.cluster.local
+    - localhost
+
+  ipAddresses:
+    - 127.0.0.1
+
+  issuerRef:
+    name: homelab-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
