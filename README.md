@@ -10,6 +10,11 @@ Kubernetes manifests for my homelab cluster, managed with [k3d](https://k3d.io) 
 - **Data stores**: MySQL (StatefulSet, TLS-enabled) and Redis (StatefulSet, password-protected)
 - **Bastion**: `socat`-proxy deployments that expose MySQL and Redis for local access without touching the services directly
 
+## Related repositories
+
+- [services](https://github.com/spelcaster/k8s-homelab-services) - The apps that will be running on the homelab
+- [ai](https://github.com/spelcaster/k8s-homelab-ai) - ai skills, subagents, etc used in common between service and infra repositories
+
 ## Layout
 
 ```
