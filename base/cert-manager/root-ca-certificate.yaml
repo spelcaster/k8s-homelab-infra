@@ -1,0 +1,32 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: homelab-root-ca
+  namespace: cert-manager
+spec:
+  secretName: homelab-root-ca
+  isCA: true
+
+  commonName: Homelab Root CA
+
+  subject:
+    organizations:
+      - Homelab
+
+  duration: 43800h # 5 years
+  renewBefore: 2160h # 90 days
+
+  privateKey:
+    algorithm: RSA
+    size: 3072
+    rotationPolicy: Never
+
+  usages:
+    - cert sign
+    - crl sign
+    - digital signature
+
+  issuerRef:
+    name: homelab-selfsigned
+    kind: ClusterIssuer
+---
