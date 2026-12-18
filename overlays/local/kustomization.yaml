@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+secretGenerator:
+  - name: mysql-secret
+    namespace: mysql
+    envs:
+      - mysql.env
+
+  - name: redis-secret
+    namespace: redis
+    envs:
+      - redis.env
+
+  - name: bastion-mysql-secret
+    namespace: bastion
+    envs:
+      - mysql.env
+
+  - name: bastion-redis-secret
+    namespace: bastion
+    envs:
+      - redis.env
+---
