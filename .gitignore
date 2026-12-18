@@ -3,3 +3,5 @@
 
 # exported CA cert, rotates with the cluster, not a source artifact
 homelab-root-ca.crt
+
+CLAUDE.local.md
