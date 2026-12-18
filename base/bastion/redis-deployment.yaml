@@ -1,0 +1,62 @@
+# https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-bastion
+  namespace: bastion
+  labels:
+    app: redis-bastion
+spec:
+  selector:
+    matchLabels:
+      app: redis-bastion
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redis-bastion
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: proxy
+          image: alpine/socat
+          args:
+            - TCP-LISTEN:6379,fork,reuseaddr
+            - TCP:redis.redis.svc.cluster.local:6379
+          ports:
+            - name: redis-proxy
+              containerPort: 6379
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+        - name: bastion
+          image: redis:8.4-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sleep
+            - infinity
+          env:
+            - name: REDIS_HOST
+              value: redis
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: bastion-redis-secret
+                  key: REDIS_PASSWORD
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---

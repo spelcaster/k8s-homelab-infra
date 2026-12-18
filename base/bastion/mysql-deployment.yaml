@@ -1,0 +1,67 @@
+# https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-bastion
+  namespace: bastion
+  labels:
+    app: mysql-bastion
+spec:
+  selector:
+    matchLabels:
+      app: mysql-bastion
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: mysql-bastion
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: proxy
+          image: alpine/socat
+          args:
+            - TCP-LISTEN:3306,fork,reuseaddr
+            - TCP:mysql.mysql.svc.cluster.local:3306
+          ports:
+            - name: mysql-proxy
+              containerPort: 3306
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+        - name: bastion
+          image: mysql:8.4
+          imagePullPolicy: IfNotPresent
+          command:
+            - sleep
+            - infinity
+          env:
+            - name: MYSQL_HOST
+              value: mysql
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bastion-mysql-secret
+                  key: MYSQL_USER
+            - name: MYSQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: bastion-mysql-secret
+                  key: MYSQL_DATABASE
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
