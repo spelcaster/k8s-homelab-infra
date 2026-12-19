@@ -39,19 +39,6 @@ spec:
           command:
             - sleep
             - infinity
-          env:
-            - name: MYSQL_HOST
-              value: mysql
-            - name: MYSQL_USER
-              valueFrom:
-                secretKeyRef:
-                  name: bastion-mysql-secret
-                  key: MYSQL_USER
-            - name: MYSQL_DATABASE
-              valueFrom:
-                secretKeyRef:
-                  name: bastion-mysql-secret
-                  key: MYSQL_DATABASE
           resources:
             requests:
               cpu: 10m
@@ -64,4 +51,7 @@ spec:
             capabilities:
               drop:
                 - ALL
+          envFrom:
+            - secretRef:
+                name: bastion-mysql-secret
 ---

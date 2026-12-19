@@ -39,14 +39,12 @@ spec:
           command:
             - sleep
             - infinity
+          envFrom:
+            - secretRef:
+                name: bastion-redis-secret
           env:
             - name: REDIS_HOST
               value: redis
-            - name: REDISCLI_AUTH
-              valueFrom:
-                secretKeyRef:
-                  name: bastion-redis-secret
-                  key: REDIS_PASSWORD
           resources:
             requests:
               cpu: 10m
