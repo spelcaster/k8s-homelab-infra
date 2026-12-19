@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: bastion
 
 resources:
+  - ./namespace.yaml
   - ./mysql-deployment.yaml
   - ./redis-deployment.yaml
 ---
