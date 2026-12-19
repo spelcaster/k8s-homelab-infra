@@ -10,7 +10,7 @@ Kubernetes manifests for my homelab cluster, managed with [k3d](https://k3d.io) 
 - **Data stores**: MySQL (StatefulSet, TLS-enabled) and Redis (StatefulSet, password-protected)
 - **Bastion**: `socat`-proxy deployments that expose MySQL and Redis for local access without touching the services directly
 - **Secrets**: created externally with `kubectl create secret`; no `secretGenerator` in the overlay. [OpenBAO](https://openbao.org) is planned to take over secret delivery
-- **GitOps**: migrating to [ArgoCD](https://argo-cd.readthedocs.io) for declarative delivery (`bootstrap/argocd`, `cluster/applications`) — not yet wired up
+- **GitOps**: migrating to [ArgoCD](https://argo-cd.readthedocs.io) for declarative delivery. ArgoCD itself is installed via `make argocd` (`bootstrap/argocd`); cert-manager, Envoy Gateway and this repo's own overlay are defined as self-managed ArgoCD `Application` manifests in `cluster/applications`, not yet applied automatically by any `make` target
 
 ## Related repositories
 
@@ -22,10 +22,9 @@ Kubernetes manifests for my homelab cluster, managed with [k3d](https://k3d.io) 
 ```
 cluster/
   k3d.yaml            k3d cluster definition
-  applications/       ArgoCD Application manifests (WIP, not yet applied)
+  applications/       ArgoCD Application manifests: cert-manager, envoy-gateway, infrastructure (this repo's overlays/local) — not yet applied by any `make` target
 bootstrap/          cluster add-ons applied once, outside of app manifests
-  envoy-gateway/      Envoy Gateway controller install
-  argocd/             ArgoCD Helm values (WIP, not yet wired into `make bootstrap`)
+  argocd/             ArgoCD Helm values + install script (`make argocd`)
 base/               Kustomize base, environment-agnostic resources
   gateway/            Gateway API GatewayClass/Gateway + namespace
   cert-manager/       self-signed ClusterIssuer, homelab root CA, CA ClusterIssuer
@@ -44,7 +43,7 @@ overlays/
 - `kubectl`
 - [cert-manager](https://cert-manager.io/docs/installation/) installed in the cluster (not included in this repo — install separately, e.g. via Helm, before applying `base/mysql`)
 
-> **Known gap:** `bootstrap/argocd` and `cluster/applications` are placeholders for the move to ArgoCD-managed GitOps and are not yet applied by `make bootstrap`/`make apply`.
+> **Known gap:** `cluster/applications` holds the ArgoCD `Application` manifests for cert-manager, Envoy Gateway and this repo's own overlay, but nothing applies them to the cluster yet (no `make` target, no ArgoCD app-of-apps) — they still need `kubectl apply -f cluster/applications` by hand once ArgoCD is up via `make argocd`.
 
 ## Usage
 
@@ -52,8 +51,8 @@ overlays/
 # create the k3d cluster
 make cluster
 
-# install the Envoy Gateway controller
-make bootstrap
+# install ArgoCD
+make argocd
 
 # apply the local overlay (namespaces, workloads)
 make apply
