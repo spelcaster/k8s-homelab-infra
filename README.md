@@ -44,8 +44,6 @@ overlays/
 - `kubectl`
 - [cert-manager](https://cert-manager.io/docs/installation/) installed in the cluster (not included in this repo — install separately, e.g. via Helm, before applying `base/mysql`)
 
-> **Known gap:** `base/cert-manager` (the self-signed CA and issuers) is not yet wired into `base/kustomization.yaml`. Until it is, apply it manually (`kubectl apply -k base/cert-manager`) after cert-manager is installed and before `make apply`, or the `mysql-server-tls` secret needed by the MySQL StatefulSet won't exist.
-
 > **Known gap:** `bootstrap/argocd` and `cluster/applications` are placeholders for the move to ArgoCD-managed GitOps and are not yet applied by `make bootstrap`/`make apply`.
 
 ## Usage
