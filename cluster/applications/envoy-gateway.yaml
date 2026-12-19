@@ -7,10 +7,6 @@ spec:
   project: default
 
   source:
-    #repoURL: https://github.com/spelcaster/k8s-homelab-infra.git
-    #targetRevision: master
-    #path: bootstrap/envoy-gateway
-
     repoURL: docker.io/envoyproxy
     chart: gateway-helm
     targetRevision: v1.10.0
