@@ -9,6 +9,8 @@ Kubernetes manifests for my homelab cluster, managed with [k3d](https://k3d.io) 
 - **TLS**: [cert-manager](https://cert-manager.io) with a self-signed homelab root CA, used to issue server certs (e.g. MySQL)
 - **Data stores**: MySQL (StatefulSet, TLS-enabled) and Redis (StatefulSet, password-protected)
 - **Bastion**: `socat`-proxy deployments that expose MySQL and Redis for local access without touching the services directly
+- **Secrets**: created externally with `kubectl create secret`; no `secretGenerator` in the overlay. [OpenBAO](https://openbao.org) is planned to take over secret delivery
+- **GitOps**: migrating to [ArgoCD](https://argo-cd.readthedocs.io) for declarative delivery (`bootstrap/argocd`, `cluster/applications`) — not yet wired up
 
 ## Related repositories
 
@@ -18,9 +20,12 @@ Kubernetes manifests for my homelab cluster, managed with [k3d](https://k3d.io) 
 ## Layout
 
 ```
-cluster/           k3d cluster definition
+cluster/
+  k3d.yaml            k3d cluster definition
+  applications/       ArgoCD Application manifests (WIP, not yet applied)
 bootstrap/          cluster add-ons applied once, outside of app manifests
   envoy-gateway/      Envoy Gateway controller install
+  argocd/             ArgoCD Helm values (WIP, not yet wired into `make bootstrap`)
 base/               Kustomize base, environment-agnostic resources
   gateway/            Gateway API GatewayClass/Gateway + namespace
   cert-manager/       self-signed ClusterIssuer, homelab root CA, CA ClusterIssuer
@@ -28,7 +33,9 @@ base/               Kustomize base, environment-agnostic resources
   redis/              Redis namespace, Service, StatefulSet
   bastion/            socat-proxy deployments for local DB/cache access
 overlays/
-  local/              local secrets (mysql.env, redis.env) layered on base
+  local/              local overlay composing mysql, redis, bastion, gateway
+    mysql/              mysql kustomization + mysql.env.example template
+    redis/              redis kustomization + redis.env.example template
 ```
 
 ## Prerequisites
@@ -39,6 +46,8 @@ overlays/
 
 > **Known gap:** `base/cert-manager` (the self-signed CA and issuers) is not yet wired into `base/kustomization.yaml`. Until it is, apply it manually (`kubectl apply -k base/cert-manager`) after cert-manager is installed and before `make apply`, or the `mysql-server-tls` secret needed by the MySQL StatefulSet won't exist.
 
+> **Known gap:** `bootstrap/argocd` and `cluster/applications` are placeholders for the move to ArgoCD-managed GitOps and are not yet applied by `make bootstrap`/`make apply`.
+
 ## Usage
 
 ```sh
@@ -48,17 +57,17 @@ make cluster
 # install the Envoy Gateway controller
 make bootstrap
 
-# apply the local overlay (namespaces, workloads, generated secrets)
+# apply the local overlay (namespaces, workloads)
 make apply
 
 # check gateway/controller status
 make status
 ```
 
-Before the first `make apply`, create the env files consumed by the overlay's `secretGenerator` (these are git-ignored, so create them locally):
+The overlay has no `secretGenerator` — secrets must exist in the cluster before the mysql/redis/bastion pods will start. For now they're created by hand (OpenBAO is planned to take this over); after `make apply` has created the namespaces, create the env files locally (git-ignored, see the `.env.example` templates under `overlays/local/mysql` and `overlays/local/redis`) and load them in:
 
 ```sh
-# overlays/local/mysql.env
+# overlays/local/mysql/mysql.env
 MYSQL_ROOT_PASSWORD=...
 MYSQL_DATABASE=...
 MYSQL_USER=...
@@ -66,8 +75,15 @@ MYSQL_PASSWORD=...
 ```
 
 ```sh
-# overlays/local/redis.env
+# overlays/local/redis/redis.env
 REDIS_PASSWORD=...
+```
+
+```sh
+kubectl create secret generic mysql-secret --namespace mysql --from-env-file=overlays/local/mysql/mysql.env
+kubectl create secret generic redis-secret --namespace redis --from-env-file=overlays/local/redis/redis.env
+kubectl create secret generic bastion-mysql-secret --namespace bastion --from-env-file=overlays/local/mysql/mysql.env
+kubectl create secret generic bastion-redis-secret --namespace bastion --from-env-file=overlays/local/redis/redis.env
 ```
 
 ## Access
