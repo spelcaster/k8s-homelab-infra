@@ -1,0 +1,36 @@
+crds:
+  install: true
+  keep: true
+
+global:
+  domain: argocd.localhost
+
+configs:
+  params:
+    server.insecure: false
+
+server:
+  replicas: 1
+  service:
+    type: ClusterIP
+
+controller:
+  replicas: 1
+
+repoServer:
+  replicas: 1
+
+applicationSet:
+  replicas: 1
+
+redis:
+  enabled: 1
+
+redis-ha:
+  enabled: false
+
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
