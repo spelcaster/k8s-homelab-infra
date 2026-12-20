@@ -7,4 +7,5 @@ resources:
   - ./redis
   - ../../base/bastion
   - ../../base/gateway/
+  - ./eso-test/
 ---
